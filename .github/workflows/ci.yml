@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [checks, release, debug, panic]
+        name: [checks, release, debug, panic, driver]
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
