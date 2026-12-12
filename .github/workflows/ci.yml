@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [checks, release, debug, panic]
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pub
+      - name: Open
+        env:
+          VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
+        run: |
+          pip install --quiet cryptography
+          python3 pub/build/vault.py open pub src
+          cp pub/build/vault.py src/build/vault.py
+      - name: Run
+        working-directory: src
+        env:
+          VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
+        run: sh build/ci.sh ${{ matrix.name }}
