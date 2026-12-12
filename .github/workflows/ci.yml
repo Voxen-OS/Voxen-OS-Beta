@@ -3,6 +3,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      wine:
+        description: Also run the Wine test (slow)
+        type: boolean
+        default: false
+      stages:
+        description: Wine stages
+        default: "w1 w3"
 permissions:
   contents: read
 concurrency:
@@ -33,3 +41,25 @@ jobs:
         env:
           VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
         run: sh build/ci.sh ${{ matrix.name }}
+  wine:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    name: wine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pub
+      - name: Open
+        env:
+          VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
+        run: |
+          pip install --quiet cryptography
+          python3 pub/build/vault.py open pub src
+          cp pub/build/vault.py src/build/vault.py
+      - name: Run
+        working-directory: src
+        env:
+          VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
+          WINE_STAGES: ${{ inputs.stages }}
+        run: sh build/ci.sh wine
