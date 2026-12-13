@@ -18,6 +18,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ci:
+    # a manual Wine run does only the Wine test; the normal tests run on every push
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.wine) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
