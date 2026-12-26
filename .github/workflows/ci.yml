@@ -43,6 +43,15 @@ jobs:
         env:
           VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
         run: sh build/ci.sh ${{ matrix.name }}
+      - name: Upload VOXEN ISO
+        if: matrix.name == 'release' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: VOXEN-OS-ISO
+          path: src/out/release/VOXEN.iso
+          if-no-files-found: error
+          retention-days: 7
+
   wine:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.wine }}
     runs-on: ubuntu-24.04
