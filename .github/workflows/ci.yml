@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   ci:
@@ -57,6 +57,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     name: wine
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,4 +75,19 @@ jobs:
         env:
           VOXEN_VAULT_KEY: ${{ secrets.VOXEN_VAULT_KEY }}
           WINE_STAGES: ${{ inputs.stages }}
-        run: sh build/ci.sh wine
+        shell: bash
+        run: sh build/ci.sh wine | tee "$RUNNER_TEMP/wine-result.txt"
+      # only the result line and vault-sealed text are in this file, so it is safe on a public branch
+      - name: Save sealed results to the ci-results branch
+        if: always()
+        working-directory: pub
+        run: |
+          test -s "$RUNNER_TEMP/wine-result.txt" || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ci-results
+          git rm -rqf .
+          cp "$RUNNER_TEMP/wine-result.txt" wine-result.txt
+          git add wine-result.txt
+          git commit -qm "Sealed Wine results, run $GITHUB_RUN_ID"
+          git push -f origin ci-results
